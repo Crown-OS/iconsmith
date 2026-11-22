@@ -1,0 +1,63 @@
+[package]
+name = "iconsmith"
+version = "0.1.0"
+edition = "2024"
+
+[features]
+# Lets AI agents drive the editor over the CrownUI MCP socket.
+mcp = ["crownui/mcp"]
+
+[dependencies]
+anyhow = "1.0.104"
+# Refraction maps are embedded in the composed SVG as PNG data URIs.
+base64 = "0.22"
+clap = { version = "4", features = ["derive"] }
+# Only for the current desktop wallpaper, one of the canvas backdrops.
+crownos-config = { path = "../crownos-config" }
+# `static` links Impeller into the binary, so it runs without an rpath to the SDK.
+crownui = { path = "../crownui/crownui", default-features = false, features = [
+  "wayland",
+  "impeller",
+  "static",
+  "tokio",
+  "accessibility",
+] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+# The grain tile is an 8-bit greyscale PNG, a format tiny-skia cannot write.
+png = "0.17"
+# The same renderer crowndock, crownpad and crownos-home rasterize icons with,
+# so the editor preview and the dock agree pixel for pixel.
+resvg = "0.43"
+# Portal file dialogs, awaited on CrownUI's tokio task runtime so the UI never blocks.
+rfd = { version = "0.16", default-features = false, features = ["xdg-portal", "wayland", "tokio"] }
+ron = "0.12"
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+tokio = { version = "1", default-features = false, features = ["macros", "rt", "sync", "time"] }
+
+[dev-dependencies]
+# Headless design captures for the CrownOS-Design Figma file.
+capture = { path = "../crownui/capture" }
+crowntest = { path = "../crownui/crowntest" }
+# Offscreen Impeller frames for the profile.
+impeller = { path = "../crownui/impeller", features = ["static"] }
+# Raw right-clicks, which open the sidebar's row menus.
+input = { path = "../crownui/input" }
+# `_exit`, so the profile can skip the NVIDIA driver's crashing EGL teardown.
+libc = "0.2"
+semantics = { path = "../crownui/semantics" }
+taffy-layout = { path = "../crownui/taffy-layout" }
+tokio = { version = "1", default-features = false, features = ["rt-multi-thread"] }
+# The task executor contract, so integration tests can run the real workers.
+view = { path = "../crownui/view" }
+windowing = { path = "../crownui/windowing", default-features = false }
+
+[profile.dev]
+split-debuginfo = "unpacked"
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.profiling]
+inherits = "release"
+debug = true
