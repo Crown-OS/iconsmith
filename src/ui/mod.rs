@@ -1,11 +1,10 @@
 //! The window, framed like CrownOS Files: the layer sidebar and the toolbar
 //! around a content card holding the canvas alone, and the inspector as a
 //! column mirroring the sidebar on the right, under the window controls. The
-//! frame is frosted glass over the desktop.
+//! frame stands on the compositor's frame glass.
 
 #[cfg(test)]
 mod fixtures;
-mod glass;
 mod inspector;
 mod layers;
 mod parts;
@@ -17,16 +16,14 @@ use std::path::PathBuf;
 
 use crownui::ext::KeyboardEvent;
 use crownui::kit::{
-    INTER_FAMILY, icons, provide_configured_theme, sidebar_brand, sidebar_with_header,
-    title_bar_spacer, window_controls,
+    FRAME_GLASS, INTER_FAMILY, frame_glass_color, icons, provide_configured_theme, sidebar_brand,
+    sidebar_with_header, title_bar_spacer, window_controls,
 };
 use crownui::prelude::{Cx, Event, Listeners, Styled, View, component, hstack, vstack, zstack};
 
 use crate::app::backdrop::Wallpapers;
 use crate::app::{Shortcut, Studio};
 use crate::document::Document;
-use crate::util::tint::tint;
-use glass::{FROSTED, provide_frosted_theme};
 use layers::{RowMenu, row_menu_layer};
 
 const INSPECTOR_WIDTH: f32 = 300.0;
@@ -45,7 +42,6 @@ pub fn window(document: Document, path: Option<PathBuf>) -> impl View {
 
 /// Everything the window draws, over whatever studio it is given.
 pub fn shell(cx: &mut Cx, studio: Studio) -> impl View + use<> {
-    let theme = provide_frosted_theme(cx);
     let menu = RowMenu::new(cx);
     let layout = sidebar_with_header(
         (
@@ -64,12 +60,12 @@ pub fn shell(cx: &mut Cx, studio: Studio) -> impl View + use<> {
     let inspector = vstack((title_bar, inspector::page(cx, studio)))
         .w(INSPECTOR_WIDTH)
         .shrink(0.0)
-        .bg(tint(theme, |theme| theme.sidebar.bg));
+        .material(FRAME_GLASS)
+        .bg(frame_glass_color(cx));
     zstack((
         hstack((layout, inspector)).w_full().h_full(),
         row_menu_layer(studio, menu),
     ))
-    .material(FROSTED)
     .font_family(INTER_FAMILY)
     .w_full()
     .h_full()
