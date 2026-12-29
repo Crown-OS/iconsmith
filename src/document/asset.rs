@@ -1,6 +1,6 @@
 use std::borrow::Borrow;
 use std::collections::BTreeMap;
-use std::fmt;
+use std::fmt::{self, Write};
 use std::sync::Arc;
 
 use resvg::tiny_skia::{Rect, Transform};
@@ -26,14 +26,15 @@ pub struct AssetNameError(String);
 impl AssetName {
     /// A name derived from `hint` that `taken` does not use yet.
     pub fn unique(hint: &str, taken: &Assets) -> Self {
-        let mut base = slug::slugify(hint);
-        if base.is_empty() {
-            base.push_str("layer");
+        let mut candidate = slug::slugify(hint);
+        if candidate.is_empty() {
+            candidate.push_str("layer");
         }
-        let mut candidate = base.clone();
-        let mut suffix = 2;
+        let base_len = candidate.len();
+        let mut suffix = 2_usize;
         while taken.contains_key(candidate.as_str()) {
-            candidate = format!("{base}-{suffix}");
+            candidate.truncate(base_len);
+            _ = write!(candidate, "-{suffix}");
             suffix += 1;
         }
         Self(candidate)
@@ -206,5 +207,21 @@ mod tests {
         taken.insert(first, Arc::new(asset));
         assert_eq!(AssetName::unique("petal", &taken).as_str(), "petal-2");
         assert_eq!(AssetName::unique("", &taken).as_str(), "layer");
+    }
+
+    #[test]
+    fn duplicate_imports_reuse_the_first_free_suffix() -> anyhow::Result<()> {
+        let mut taken = Assets::new();
+        for hint in ["Layer", "layer-2", "layer-4", "Moon light", "moon-light-2"] {
+            let name = AssetName::unique(hint, &taken);
+            let asset = Asset::parse(&name, DOT.to_owned())?;
+            taken.insert(name, Arc::new(asset));
+        }
+        assert_eq!(AssetName::unique("…", &taken).as_str(), "layer-3");
+        let name = AssetName::unique("Moon  Light!", &taken);
+        assert_eq!(name.as_str(), "moon-light-3");
+        let asset = Asset::parse(&name, DOT.to_owned())?;
+        assert!(asset.body().contains("id=\"moon-light-3_"));
+        Ok(())
     }
 }
